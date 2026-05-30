@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}মডেল ম্যানেজার — বাংলা AI{% endblock %}
+{% block page_title %}🧠 মডেল ম্যানেজার{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-title">🧠 সকল মডেল</div>
+  {% if models %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>নাম</th>
+          <th>স্ট্যাটাস</th>
+          <th>ভোকাব</th>
+          <th>প্যারামিটার</th>
+          <th>বিবরণ</th>
+          <th>তারিখ</th>
+          <th>অ্যাকশন</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for model in models %}
+        <tr>
+          <td><strong>{{ model.name }}</strong></td>
+          <td>
+            {% if model.is_active %}
+            <span class="badge badge-green">✅ সক্রিয়</span>
+            {% else %}
+            <span class="badge badge-gray">নিষ্ক্রিয়</span>
+            {% endif %}
+          </td>
+          <td>{{ "{:,}".format(model.vocab_size) }}</td>
+          <td>{{ "{:,}".format(model.num_parameters) }}</td>
+          <td class="text-small text-muted">{{ model.description }}</td>
+          <td class="text-small text-muted">{{ model.created_at|int|datetimeformat }}</td>
+          <td>
+            <div class="flex gap-1">
+              {% if not model.is_active %}
+              <button class="btn btn-success btn-sm" onclick="activateModel({{ model.id }})">সক্রিয় করুন</button>
+              {% endif %}
+              <button class="btn btn-danger btn-sm" onclick="deleteModel({{ model.id }})">মুছুন</button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🧠</div>
+    <p>কোনো মডেল নেই। প্রথমে একটি মডেল ট্রেন করুন।</p>
+    <div class="mt-2"><a href="/training" class="btn btn-primary btn-sm">ট্রেনিং শুরু করুন</a></div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Load model from file -->
+<div class="card mt-3">
+  <div class="card-title">📥 ফাইল থেকে মডেল লোড</div>
+  <form id="load-model-form">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">মডেল পাথ (.pt ফাইল)</label>
+        <input type="text" name="model_path" class="form-control" placeholder="checkpoints/run_1/best.pt">
+      </div>
+      <div class="form-group">
+        <label class="form-label">টোকেনাইজার পাথ</label>
+        <input type="text" name="tokenizer_path" class="form-control" placeholder="tokenizer/run_1">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">নাম</label>
+      <input type="text" name="name" class="form-control" placeholder="আমদানি করা মডেল">
+    </div>
+    <button type="submit" class="btn btn-primary">📥 লোড করুন</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('load-model-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target).entries());
+  const res = await apiPost('/api/model/load-file', data);
+  if (res.success) {
+    showToast('মডেল লোড হয়েছে!', 'success');
+    setTimeout(() => location.reload(), 1000);
+  } else {
+    showToast(res.error || 'সমস্যা হয়েছে', 'error');
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}অ্যাডমিন — বাংলা AI{% endblock %}
+{% block page_title %}⚙️ অ্যাডমিন প্যানেল{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-title">📊 সিস্টেম তথ্য</div>
+    <table>
+      <tr><td class="text-muted">Python</td><td>{{ sys_info.python }}</td></tr>
+      <tr><td class="text-muted">PyTorch</td><td>{{ sys_info.torch }}</td></tr>
+      <tr><td class="text-muted">CUDA</td><td>{{ sys_info.cuda }}</td></tr>
+      <tr><td class="text-muted">Device</td><td><strong>{{ sys_info.device }}</strong></td></tr>
+      <tr><td class="text-muted">ডেটাসেট</td><td>{{ sys_info.datasets }}</td></tr>
+      <tr><td class="text-muted">মডেল</td><td>{{ sys_info.models }}</td></tr>
+      <tr><td class="text-muted">ট্রেনিং রান</td><td>{{ sys_info.training_runs }}</td></tr>
+      <tr><td class="text-muted">কথোপকথন</td><td>{{ sys_info.conversations }}</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🗑️ ডেটা ম্যানেজমেন্ট</div>
+    <div style="display:flex;flex-direction:column;gap:.75rem;">
+      <button class="btn btn-ghost" onclick="clearLogs()">🗒️ লগ পরিষ্কার করুন</button>
+      <button class="btn btn-ghost" onclick="clearConversations()">💬 সব কথোপকথন মুছুন</button>
+      <button class="btn btn-danger" onclick="resetDB()">⚠️ ডেটাবেজ রিসেট করুন</button>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-title">📁 ফাইল সিস্টেম</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ডিরেক্টরি</th><th>ফাইল</th><th>সাইজ</th></tr>
+      </thead>
+      <tbody>
+        {% for dir in fs_info %}
+        <tr>
+          <td><code>{{ dir.path }}</code></td>
+          <td>{{ dir.files }}</td>
+          <td class="text-muted text-small">{{ dir.size }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function clearLogs() {
+  if (!confirm('সব লগ পরিষ্কার করবেন?')) return;
+  await apiPost('/api/admin/clear-logs', {});
+  showToast('লগ পরিষ্কার হয়েছে', 'success');
+}
+async function clearConversations() {
+  if (!confirm('সব কথোপকথন মুছে ফেলবেন?')) return;
+  const res = await apiPost('/api/admin/clear-conversations', {});
+  if (res.success) showToast('মুছে ফেলা হয়েছে', 'success');
+}
+async function resetDB() {
+  if (!confirm('⚠️ সব ডেটা মুছে যাবে! নিশ্চিত?')) return;
+  if (!confirm('সত্যিই রিসেট করবেন?')) return;
+  const res = await apiPost('/api/admin/reset-db', {});
+  if (res.success) { showToast('রিসেট হয়েছে', 'info'); setTimeout(() => location.reload(), 1500); }
+}
+</script>
+{% endblock %}

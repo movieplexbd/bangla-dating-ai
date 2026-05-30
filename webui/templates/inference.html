@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}ইনফারেন্স — বাংলা AI{% endblock %}
+{% block page_title %}🎯 ইনফারেন্স টেস্ট{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-title">🎯 টেক্সট জেনারেশন</div>
+
+    <div class="form-group">
+      <label class="form-label">প্রম্পট (বাংলায় লিখুন)</label>
+      <textarea id="prompt-input" class="form-control" rows="4" placeholder="আমি বাংলায় লিখতে..."></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Max Tokens: <span id="max-tokens-val">100</span></label>
+        <input type="range" id="max-tokens" min="10" max="500" value="100" class="w-full"
+               oninput="document.getElementById('max-tokens-val').textContent=this.value">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Temperature: <span id="temp-val">0.8</span></label>
+        <input type="range" id="temperature" min="0.1" max="2.0" step="0.1" value="0.8" class="w-full"
+               oninput="document.getElementById('temp-val').textContent=this.value">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Top-K: <span id="topk-val">50</span></label>
+        <input type="range" id="top-k" min="1" max="200" value="50" class="w-full"
+               oninput="document.getElementById('topk-val').textContent=this.value">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Top-P: <span id="topp-val">0.9</span></label>
+        <input type="range" id="top-p" min="0.1" max="1.0" step="0.05" value="0.9" class="w-full"
+               oninput="document.getElementById('topp-val').textContent=this.value">
+      </div>
+    </div>
+
+    <button class="btn btn-primary w-full" onclick="generateText()">▶ জেনারেট করুন</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title flex-between">
+      📝 আউটপুট
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('output-box').textContent=''">পরিষ্কার</button>
+    </div>
+    <div id="output-box" style="
+      min-height: 200px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      font-size: .92rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+    ">আউটপুট এখানে দেখাবে...</div>
+
+    <div class="flex-between mt-2">
+      <span id="gen-stats" class="text-small text-muted"></span>
+      <button class="btn btn-ghost btn-sm" onclick="copyOutput()">📋 কপি</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function generateText() {
+  const prompt = document.getElementById('prompt-input').value.trim();
+  if (!prompt) { showToast('প্রম্পট লিখুন', 'error'); return; }
+
+  const box = document.getElementById('output-box');
+  box.textContent = 'জেনারেট হচ্ছে...';
+  document.getElementById('gen-stats').textContent = '';
+
+  const t0 = Date.now();
+  try {
+    const res = await apiPost('/api/generate', {
+      prompt,
+      max_new_tokens: parseInt(document.getElementById('max-tokens').value),
+      temperature: parseFloat(document.getElementById('temperature').value),
+      top_k: parseInt(document.getElementById('top-k').value),
+      top_p: parseFloat(document.getElementById('top-p').value),
+    });
+
+    if (res.error) {
+      box.textContent = '⚠️ ' + res.error;
+    } else {
+      box.textContent = res.text;
+      const ms = Date.now() - t0;
+      document.getElementById('gen-stats').textContent = `${res.tokens} টোকেন · ${ms}ms`;
+    }
+  } catch (e) {
+    box.textContent = 'সংযোগ সমস্যা: ' + e.message;
+  }
+}
+
+function copyOutput() {
+  const text = document.getElementById('output-box').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('কপি হয়েছে', 'success'));
+}
+</script>
+{% endblock %}

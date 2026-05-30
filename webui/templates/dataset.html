@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}ডেটাসেট — বাংলা AI{% endblock %}
+{% block page_title %}📂 ডেটাসেট ম্যানেজার{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+
+  <!-- Upload -->
+  <div class="card">
+    <div class="card-title">📤 ডেটাসেট আপলোড</div>
+    <form id="upload-form" enctype="multipart/form-data">
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-icon">📄</div>
+        <p><strong>ক্লিক করুন</strong> অথবা ফাইল ড্র্যাগ করুন</p>
+        <p class="text-small mt-1">TXT, JSON সাপোর্টেড</p>
+        <input type="file" id="dataset-file" name="file" accept=".txt,.json" style="display:none" onchange="previewFile(this)">
+      </div>
+
+      <div id="file-preview" class="hidden mt-2" style="padding:.75rem; background:var(--surface2); border-radius:var(--radius-sm);">
+        <div class="flex-between">
+          <span id="file-name" class="text-small"></span>
+          <span id="file-size" class="badge badge-blue"></span>
+        </div>
+      </div>
+
+      <div class="form-row mt-2">
+        <div class="form-group">
+          <label class="form-label">নাম</label>
+          <input type="text" name="name" class="form-control" placeholder="আমার ডেটাসেট" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ফাইল টাইপ</label>
+          <select name="file_type" class="form-control" id="file-type-select">
+            <option value="txt">TXT</option>
+            <option value="json">JSON</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label style="display:flex; gap:.5rem; align-items:center; cursor:pointer">
+          <input type="checkbox" name="deduplicate" checked> ডুপ্লিকেট সরান
+        </label>
+      </div>
+      <div class="form-group">
+        <label style="display:flex; gap:.5rem; align-items:center; cursor:pointer">
+          <input type="checkbox" name="clean" checked> টেক্সট পরিষ্কার করুন
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full">📤 আপলোড করুন</button>
+    </form>
+
+    <div id="upload-result" class="hidden mt-2"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="card">
+    <div class="card-title">📊 ডেটাসেট পরিসংখ্যান</div>
+    <div id="dataset-stats">
+      {% if datasets %}
+      <div class="grid grid-2">
+        <div class="stat-card">
+          <div class="stat-icon blue">📂</div>
+          <div>
+            <div class="stat-value">{{ datasets|length }}</div>
+            <div class="stat-label">মোট ডেটাসেট</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">📝</div>
+          <div>
+            <div class="stat-value">{{ datasets|sum(attribute='line_count')|int }}</div>
+            <div class="stat-label">মোট লাইন</div>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📂</div>
+        <p>কোনো ডেটাসেট নেই। প্রথমে আপলোড করুন।</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Dataset list -->
+<div class="card mt-3">
+  <div class="card-title">📋 সকল ডেটাসেট</div>
+  {% if datasets %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>নাম</th>
+          <th>টাইপ</th>
+          <th>লাইন</th>
+          <th>সাইজ</th>
+          <th>স্ট্যাটাস</th>
+          <th>তারিখ</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ds in datasets %}
+        <tr>
+          <td><strong>{{ ds.name }}</strong></td>
+          <td><span class="badge badge-blue">{{ ds.file_type.upper() }}</span></td>
+          <td>{{ "{:,}".format(ds.line_count) }}</td>
+          <td class="text-small text-muted">{{ ds.size_bytes|filesizeformat }}</td>
+          <td><span class="badge badge-green">{{ ds.status }}</span></td>
+          <td class="text-small text-muted">{{ ds.uploaded_at|int|datetimeformat }}</td>
+          <td>
+            <button class="btn btn-danger btn-sm" onclick="deleteDataset({{ ds.id }})">মুছুন</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📂</div>
+    <p>কোনো ডেটাসেট আপলোড করা হয়নি।</p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function previewFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('file-preview').classList.remove('hidden');
+  document.getElementById('file-name').textContent = file.name;
+  const kb = (file.size / 1024).toFixed(1);
+  document.getElementById('file-size').textContent = kb + ' KB';
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  document.getElementById('file-type-select').value = ext === 'json' ? 'json' : 'txt';
+}
+
+document.getElementById('upload-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const fd = new FormData(form);
+  fd.set('deduplicate', form.deduplicate.checked ? '1' : '0');
+  fd.set('clean', form.clean.checked ? '1' : '0');
+
+  const btn = form.querySelector('[type=submit]');
+  btn.disabled = true;
+  btn.textContent = 'আপলোড হচ্ছে...';
+
+  try {
+    const res = await fetch('/api/dataset/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    const el = document.getElementById('upload-result');
+    el.classList.remove('hidden');
+
+    if (data.success) {
+      el.innerHTML = `<div class="badge badge-green" style="padding:.5rem 1rem; font-size:.85rem">
+        ✅ আপলোড সফল! ${data.stats.final_count.toLocaleString()} লাইন | ${data.stats.duplicates_removed} ডুপ্লিকেট সরানো হয়েছে
+      </div>`;
+      showToast('ডেটাসেট আপলোড হয়েছে!', 'success');
+      setTimeout(() => location.reload(), 1500);
+    } else {
+      el.innerHTML = `<div class="badge badge-red" style="padding:.5rem 1rem; font-size:.85rem">❌ ${data.error}</div>`;
+      showToast(data.error, 'error');
+    }
+  } catch (err) {
+    showToast('আপলোড সমস্যা: ' + err.message, 'error');
+  }
+
+  btn.disabled = false;
+  btn.textContent = '📤 আপলোড করুন';
+});
+</script>
+{% endblock %}

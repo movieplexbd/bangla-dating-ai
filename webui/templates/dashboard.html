@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}ড্যাশবোর্ড — বাংলা AI{% endblock %}
+{% block page_title %}ড্যাশবোর্ড{% endblock %}
+
+{% block content %}
+<div class="grid grid-4 mt-1">
+  <div class="stat-card">
+    <div class="stat-icon blue">📂</div>
+    <div>
+      <div class="stat-value">{{ stats.datasets }}</div>
+      <div class="stat-label">ডেটাসেট</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">🧠</div>
+    <div>
+      <div class="stat-value">{{ stats.models }}</div>
+      <div class="stat-label">মডেল</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon yellow">⚡</div>
+    <div>
+      <div class="stat-value">{{ stats.training_runs }}</div>
+      <div class="stat-label">ট্রেনিং রান</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon blue">💬</div>
+    <div>
+      <div class="stat-value">{{ stats.conversations }}</div>
+      <div class="stat-label">কথোপকথন</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-3">
+  <!-- Quick actions -->
+  <div class="card">
+    <div class="card-title">🚀 দ্রুত শুরু</div>
+    <div style="display:flex; flex-direction:column; gap:.75rem;">
+      <a href="/dataset" class="btn btn-primary btn-lg w-full" style="justify-content:center">
+        📂 ডেটাসেট আপলোড করুন
+      </a>
+      <a href="/training" class="btn btn-success btn-lg w-full" style="justify-content:center">
+        ⚡ মডেল ট্রেন করুন
+      </a>
+      <a href="/chat" class="btn btn-ghost btn-lg w-full" style="justify-content:center">
+        💬 চ্যাট করুন
+      </a>
+    </div>
+  </div>
+
+  <!-- Active model -->
+  <div class="card">
+    <div class="card-title">🧠 সক্রিয় মডেল</div>
+    {% if active_model %}
+    <table>
+      <tr><td class="text-muted text-small">নাম</td><td><strong>{{ active_model.name }}</strong></td></tr>
+      <tr><td class="text-muted text-small">ভোকাব</td><td>{{ "{:,}".format(active_model.vocab_size) }}</td></tr>
+      <tr><td class="text-muted text-small">প্যারামিটার</td><td>{{ "{:,}".format(active_model.num_parameters) }}</td></tr>
+      <tr><td class="text-muted text-small">বিবরণ</td><td class="text-small">{{ active_model.description }}</td></tr>
+    </table>
+    <div class="mt-2">
+      <a href="/chat" class="btn btn-primary btn-sm">চ্যাট শুরু করুন →</a>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🤖</div>
+      <p>কোনো সক্রিয় মডেল নেই।<br>প্রথমে একটি মডেল ট্রেন করুন।</p>
+      <div class="mt-2"><a href="/training" class="btn btn-primary btn-sm">ট্রেনিং শুরু করুন</a></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Recent training runs -->
+<div class="card mt-3">
+  <div class="card-title flex-between">
+    ⚡ সাম্প্রতিক ট্রেনিং রান
+    <a href="/training" class="btn btn-ghost btn-sm">সব দেখুন</a>
+  </div>
+  {% if recent_runs %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>নাম</th>
+          <th>স্ট্যাটাস</th>
+          <th>Epoch</th>
+          <th>Loss</th>
+          <th>তারিখ</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for run in recent_runs %}
+        <tr>
+          <td><strong>{{ run.run_name }}</strong></td>
+          <td>
+            <span class="badge badge-{% if run.status=='completed' %}green{% elif run.status=='running' %}blue{% elif run.status=='error' %}red{% else %}gray{% endif %}">
+              {{ run.status }}
+            </span>
+          </td>
+          <td>{{ run.current_epoch }}/{{ run.total_epochs }}</td>
+          <td>{{ "%.4f"|format(run.current_loss) if run.current_loss else '—' }}</td>
+          <td class="text-small text-muted">{{ run.started_at|int|datetimeformat }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon">⚡</div><p>এখনো কোনো ট্রেনিং রান নেই।</p></div>
+  {% endif %}
+</div>
+
+<!-- Getting started guide -->
+<div class="card mt-3">
+  <div class="card-title">📋 শুরু করার গাইড</div>
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:1rem;">
+    <div style="padding:.75rem; background:var(--surface2); border-radius:var(--radius-sm);">
+      <div style="font-weight:700; margin-bottom:.4rem;">① ডেটাসেট</div>
+      <p class="text-small text-muted">TXT বা JSON ফাইল আপলোড করুন। বাংলা টেক্সট যোগ করুন।</p>
+    </div>
+    <div style="padding:.75rem; background:var(--surface2); border-radius:var(--radius-sm);">
+      <div style="font-weight:700; margin-bottom:.4rem;">② ট্রেনিং</div>
+      <p class="text-small text-muted">মডেল কনফিগার করুন এবং ট্রেনিং শুরু করুন। চেকপয়েন্ট স্বয়ংক্রিয়ভাবে সেভ হবে।</p>
+    </div>
+    <div style="padding:.75rem; background:var(--surface2); border-radius:var(--radius-sm);">
+      <div style="font-weight:700; margin-bottom:.4rem;">③ চ্যাট</div>
+      <p class="text-small text-muted">ট্রেনিং শেষে মডেল সক্রিয় করুন এবং বাংলায় চ্যাট করুন।</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

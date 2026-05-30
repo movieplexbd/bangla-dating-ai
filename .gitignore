@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+.venv/
+env/
+
+# Data & checkpoints
+data/uploads/
+checkpoints/
+logs/
+*.db
+*.sqlite3
+*.tsbuildinfo
+
+# Tokenizer (built from data)
+tokenizer/*/vocab.json
+tokenizer/*/merges.json
+
+# Model weights
+*.pt
+*.pth
+*.bin
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Environment
+.env
+.env.local

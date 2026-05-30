@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}ট্রেনিং — বাংলা AI{% endblock %}
+{% block page_title %}⚡ ট্রেনিং ড্যাশবোর্ড{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+
+  <!-- Config form -->
+  <div class="card">
+    <div class="card-title">⚙️ ট্রেনিং কনফিগারেশন</div>
+    <form id="training-form">
+      <div class="form-group">
+        <label class="form-label">রান নাম</label>
+        <input type="text" name="run_name" class="form-control" placeholder="আমার ট্রেনিং রান" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">ডেটাসেট</label>
+        <select name="dataset_id" class="form-control" required>
+          <option value="">— ডেটাসেট বেছে নিন —</option>
+          {% for ds in datasets %}
+          <option value="{{ ds.id }}">{{ ds.name }} ({{ "{:,}".format(ds.line_count) }} লাইন)</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">মডেল সাইজ প্রিসেট</label>
+        <select id="preset-select" class="form-control" onchange="applyPreset(this.value)">
+          <option value="">কাস্টম</option>
+          <option value="nano">Nano (দ্রুত, টেস্টিং)</option>
+          <option value="small" selected>Small (বেসিক বাংলা)</option>
+          <option value="medium">Medium (ভালো কোয়ালিটি)</option>
+          <option value="large">Large (উচ্চ কোয়ালিটি, ধীর)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Vocab Size</label>
+          <input type="number" name="vocab_size" class="form-control" value="16000" min="1000" max="100000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">d_model</label>
+          <input type="number" name="d_model" class="form-control" value="256" min="64" max="2048" step="64">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">n_heads</label>
+          <input type="number" name="n_heads" class="form-control" value="8" min="1" max="32">
+        </div>
+        <div class="form-group">
+          <label class="form-label">n_layers</label>
+          <input type="number" name="n_layers" class="form-control" value="6" min="1" max="24">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Epochs</label>
+          <input type="number" name="epochs" class="form-control" value="10" min="1" max="1000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Batch Size</label>
+          <input type="number" name="batch_size" class="form-control" value="8" min="1" max="256">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Learning Rate</label>
+          <input type="number" name="learning_rate" class="form-control" value="0.0003" step="0.0001" min="0.00001" max="0.1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Seq Length</label>
+          <input type="number" name="seq_len" class="form-control" value="256" min="32" max="2048" step="32">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Dropout</label>
+        <input type="number" name="dropout" class="form-control" value="0.1" step="0.05" min="0" max="0.5">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">চেকপয়েন্ট থেকে চালু করুন (ঐচ্ছিক)</label>
+        <input type="text" name="resume_checkpoint" class="form-control" placeholder="checkpoints/run_X/best.pt">
+      </div>
+
+      <div class="flex gap-1 mt-2">
+        <button type="submit" class="btn btn-success flex-1">▶ ট্রেনিং শুরু</button>
+        <button type="button" class="btn btn-ghost" onclick="trainingDash.pauseTraining()">⏸</button>
+        <button type="button" class="btn btn-ghost" onclick="trainingDash.resumeTraining()">▶</button>
+        <button type="button" class="btn btn-danger" onclick="trainingDash.stopTraining()">⏹</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Live status -->
+  <div class="card">
+    <div class="card-title flex-between">
+      📊 লাইভ স্ট্যাটাস
+      <div class="training-status">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="training-status-text">অপেক্ষমাণ</span>
+      </div>
+    </div>
+
+    <canvas id="loss-chart" style="width:100%;height:200px;"></canvas>
+
+    <div class="separator"></div>
+
+    <div class="card-title">📝 লগ</div>
+    <div class="log-box" id="training-log">
+      <div class="log-line">ট্রেনিং শুরু করতে কনফিগার করুন...</div>
+    </div>
+  </div>
+</div>
+
+<!-- Training history -->
+<div class="card mt-3">
+  <div class="card-title">📋 ট্রেনিং ইতিহাস</div>
+  {% if runs %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>নাম</th><th>ডেটাসেট</th><th>স্ট্যাটাস</th>
+          <th>Epoch</th><th>Best Loss</th><th>সময়</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for run in runs %}
+        <tr>
+          <td><strong>{{ run.run_name }}</strong></td>
+          <td class="text-small text-muted">#{{ run.dataset_id }}</td>
+          <td>
+            <span class="badge badge-{% if run.status=='completed' %}green{% elif run.status=='running' %}blue{% elif run.status=='error' %}red{% else %}gray{% endif %}">
+              {{ run.status }}
+            </span>
+          </td>
+          <td>{{ run.current_epoch }}/{{ run.total_epochs }}</td>
+          <td>{{ "%.4f"|format(run.best_loss) if run.best_loss < 9999 else '—' }}</td>
+          <td class="text-small text-muted">{{ run.started_at|int|datetimeformat }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon">⚡</div><p>এখনো কোনো ট্রেনিং রান নেই।</p></div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PRESETS = {
+  nano:   { vocab_size:8000,  d_model:128,  n_heads:4,  n_layers:4,  seq_len:256 },
+  small:  { vocab_size:16000, d_model:256,  n_heads:8,  n_layers:6,  seq_len:512 },
+  medium: { vocab_size:32000, d_model:512,  n_heads:8,  n_layers:8,  seq_len:512 },
+  large:  { vocab_size:50000, d_model:768,  n_heads:12, n_layers:12, seq_len:1024 },
+};
+
+function applyPreset(key) {
+  if (!PRESETS[key]) return;
+  const p = PRESETS[key];
+  Object.keys(p).forEach(k => {
+    const el = document.querySelector(`[name="${k}"]`);
+    if (el) el.value = p[k];
+  });
+}
+applyPreset('small');
+
+document.getElementById('training-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!trainingDash) return;
+  await trainingDash.startTraining(e.target);
+});
+</script>
+{% endblock %}

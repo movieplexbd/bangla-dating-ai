@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}টোকেনাইজার — বাংলা AI{% endblock %}
+{% block page_title %}🔤 টোকেনাইজার{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-title">🔨 টোকেনাইজার তৈরি</div>
+    <form id="tok-form">
+      <div class="form-group">
+        <label class="form-label">ডেটাসেট</label>
+        <select name="dataset_id" class="form-control" required>
+          <option value="">— বেছে নিন —</option>
+          {% for ds in datasets %}
+          <option value="{{ ds.id }}">{{ ds.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Vocab Size</label>
+          <input type="number" name="vocab_size" class="form-control" value="16000" min="1000" max="100000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Min Frequency</label>
+          <input type="number" name="min_frequency" class="form-control" value="2" min="1">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">সেভ পাথ</label>
+        <input type="text" name="save_path" class="form-control" value="tokenizer/custom" required>
+      </div>
+      <button type="submit" class="btn btn-primary w-full">🔨 টোকেনাইজার তৈরি করুন</button>
+    </form>
+    <div id="tok-result" class="hidden mt-2"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔍 এনকোড / ডিকোড টেস্ট</div>
+    <div class="form-group">
+      <label class="form-label">টোকেনাইজার পাথ</label>
+      <input type="text" id="tok-path" class="form-control" placeholder="tokenizer/custom">
+    </div>
+    <div class="form-group">
+      <label class="form-label">টেক্সট</label>
+      <textarea id="tok-text" class="form-control" rows="3" placeholder="বাংলায় লিখুন..."></textarea>
+    </div>
+    <div class="flex gap-1">
+      <button class="btn btn-primary flex-1" onclick="encodeText()">Encode</button>
+      <button class="btn btn-ghost flex-1" onclick="decodeText()">Decode</button>
+    </div>
+    <div id="tok-output" class="hidden mt-2" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;font-size:.82rem;font-family:monospace;word-break:break-all;"></div>
+  </div>
+</div>
+
+<!-- Tokenizer info -->
+{% if tokenizer_info %}
+<div class="card mt-3">
+  <div class="card-title">📊 টোকেনাইজার তথ্য</div>
+  <div class="grid grid-4">
+    <div class="stat-card">
+      <div class="stat-icon blue">🔤</div>
+      <div>
+        <div class="stat-value">{{ tokenizer_info.vocab_size }}</div>
+        <div class="stat-label">ভোকাব সাইজ</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">🔀</div>
+      <div>
+        <div class="stat-value">{{ tokenizer_info.merge_rules }}</div>
+        <div class="stat-label">BPE মার্জ</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon yellow">🇧🇩</div>
+      <div>
+        <div class="stat-value">{{ tokenizer_info.bengali_tokens }}</div>
+        <div class="stat-label">বাংলা টোকেন</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue">⭐</div>
+      <div>
+        <div class="stat-value">{{ tokenizer_info.special_tokens }}</div>
+        <div class="stat-label">বিশেষ টোকেন</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('tok-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target).entries());
+  data.vocab_size = parseInt(data.vocab_size);
+  data.min_frequency = parseInt(data.min_frequency);
+
+  const btn = e.target.querySelector('[type=submit]');
+  btn.disabled = true; btn.textContent = 'তৈরি হচ্ছে...';
+
+  const res = await apiPost('/api/tokenizer/build', data);
+  const el = document.getElementById('tok-result');
+  el.classList.remove('hidden');
+  if (res.success) {
+    el.innerHTML = `<div class="badge badge-green" style="padding:.5rem 1rem">✅ সফল! ভোকাব: ${res.vocab_size.toLocaleString()}</div>`;
+    showToast('টোকেনাইজার তৈরি হয়েছে!', 'success');
+  } else {
+    el.innerHTML = `<div class="badge badge-red" style="padding:.5rem 1rem">❌ ${res.error}</div>`;
+    showToast(res.error, 'error');
+  }
+
+  btn.disabled = false; btn.textContent = '🔨 টোকেনাইজার তৈরি করুন';
+});
+
+async function encodeText() {
+  const path = document.getElementById('tok-path').value;
+  const text = document.getElementById('tok-text').value;
+  if (!text) return;
+  const res = await apiPost('/api/tokenizer/encode', { path, text });
+  const el = document.getElementById('tok-output');
+  el.classList.remove('hidden');
+  if (res.error) { el.textContent = '❌ ' + res.error; return; }
+  el.innerHTML = `<div><strong>IDs (${res.ids.length}):</strong><br>${JSON.stringify(res.ids)}</div>`;
+}
+
+async function decodeText() {
+  const path = document.getElementById('tok-path').value;
+  const text = document.getElementById('tok-text').value;
+  const ids = text.trim().split(/[\s,]+/).map(Number).filter(n => !isNaN(n));
+  const res = await apiPost('/api/tokenizer/decode', { path, ids });
+  const el = document.getElementById('tok-output');
+  el.classList.remove('hidden');
+  if (res.error) { el.textContent = '❌ ' + res.error; return; }
+  el.innerHTML = `<div><strong>ডিকোড:</strong><br>${res.text}</div>`;
+}
+</script>
+{% endblock %}

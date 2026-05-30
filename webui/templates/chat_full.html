@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>চ্যাট — বাংলা AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">🤖</div>
+      <div class="logo-text">বাংলা AI<small>চ্যাট</small></div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-label">নেভিগেশন</div>
+        <a href="/" class="nav-link"><span class="icon">🏠</span> ড্যাশবোর্ড</a>
+        <a href="/dataset" class="nav-link"><span class="icon">📂</span> ডেটাসেট</a>
+        <a href="/training" class="nav-link"><span class="icon">⚡</span> ট্রেনিং</a>
+        <a href="/models" class="nav-link"><span class="icon">🧠</span> মডেল</a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">কথোপকথন</div>
+        <button class="btn btn-primary btn-sm w-full" onclick="chatUI.newConversation()" style="margin-bottom:.5rem">+ নতুন চ্যাট</button>
+        <div id="chat-history-list"></div>
+      </div>
+    </div>
+    <div class="sidebar-footer">বাংলা AI v1.0</div>
+  </nav>
+  <div class="sidebar-overlay"></div>
+
+  <main class="main-content" style="display:flex; flex-direction:column; overflow:hidden;">
+    <header class="page-header">
+      <div class="flex gap-1" style="align-items:center">
+        <button class="hamburger">☰</button>
+        <span class="page-title">💬 বাংলা চ্যাট</span>
+      </div>
+      <div id="model-status" class="text-small text-muted">মডেল লোড হচ্ছে...</div>
+    </header>
+
+    <div class="chat-messages" id="chat-messages">
+      <div class="message assistant">
+        <div class="message-avatar">🤖</div>
+        <div class="message-bubble">
+          আস্সালামু আলাইকুম! আমি বাংলা AI। আপনার সাথে বাংলায় কথা বলতে পারি।
+          আপনি কি জানতে চান?
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="chat-input-row">
+        <textarea
+          id="chat-input"
+          class="chat-input"
+          rows="1"
+          placeholder="বাংলায় লিখুন... (Enter পাঠান, Shift+Enter নতুন লাইন)"
+        ></textarea>
+        <button id="send-btn" class="send-btn" title="পাঠান">➤</button>
+      </div>
+      <div class="text-small text-muted mt-1" style="text-align:center">
+        বাংলা AI · নিজের ডেটায় ট্রেন করা
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+<script src="/static/js/app.js"></script>
+<script>
+async function checkModel() {
+  const info = await apiGet('/api/model/info');
+  const el = document.getElementById('model-status');
+  if (el) {
+    el.textContent = info.status === 'ready'
+      ? `✅ ${info.parameters ? (info.parameters/1e6).toFixed(1)+'M' : ''} পারামিটার`
+      : '⚠️ মডেল লোড নেই — প্রথমে ট্রেন করুন';
+  }
+}
+document.addEventListener('DOMContentLoaded', checkModel);
+</script>
+</body>
+</html>

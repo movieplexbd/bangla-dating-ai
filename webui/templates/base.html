@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}বাংলা AI{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">🤖</div>
+      <div class="logo-text">
+        বাংলা AI
+        <small>From-scratch LLM</small>
+      </div>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-label">প্রধান</div>
+        <a href="/" class="nav-link {% if page=='dashboard' %}active{% endif %}">
+          <span class="icon">🏠</span> ড্যাশবোর্ড
+        </a>
+        <a href="/chat" class="nav-link {% if page=='chat' %}active{% endif %}">
+          <span class="icon">💬</span> চ্যাট
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">ট্রেনিং</div>
+        <a href="/dataset" class="nav-link {% if page=='dataset' %}active{% endif %}">
+          <span class="icon">📂</span> ডেটাসেট
+        </a>
+        <a href="/training" class="nav-link {% if page=='training' %}active{% endif %}">
+          <span class="icon">⚡</span> ট্রেনিং
+        </a>
+        <a href="/tokenizer" class="nav-link {% if page=='tokenizer' %}active{% endif %}">
+          <span class="icon">🔤</span> টোকেনাইজার
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">মডেল</div>
+        <a href="/models" class="nav-link {% if page=='models' %}active{% endif %}">
+          <span class="icon">🧠</span> মডেল ম্যানেজার
+        </a>
+        <a href="/inference" class="nav-link {% if page=='inference' %}active{% endif %}">
+          <span class="icon">🎯</span> ইনফারেন্স টেস্ট
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">সিস্টেম</div>
+        <a href="/admin" class="nav-link {% if page=='admin' %}active{% endif %}">
+          <span class="icon">⚙️</span> অ্যাডমিন
+        </a>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      বাংলা AI v1.0 &nbsp;·&nbsp; PyTorch
+    </div>
+  </nav>
+
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <!-- Main -->
+  <main class="main-content">
+    <header class="page-header">
+      <div class="flex gap-1" style="align-items:center">
+        <button class="hamburger" id="hamburger-btn">☰</button>
+        <span class="page-title">{% block page_title %}{% endblock %}</span>
+      </div>
+      <div class="flex gap-1">
+        {% block header_actions %}{% endblock %}
+      </div>
+    </header>
+
+    <div class="page-body">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
